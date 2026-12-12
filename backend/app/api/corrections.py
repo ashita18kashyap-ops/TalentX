@@ -43,6 +43,7 @@ async def request_correction(
         status="pending",
     )
     db.add(corr)
+    await db.flush()  # assign UUID so audit log references a real entity_id
 
     db.add(AuditLog(
         actor_id=current_user.id,
@@ -101,7 +102,9 @@ async def approve_correction(
     # Apply the correction to the employee profile
     emp_result = await db.execute(select(Employee).where(Employee.id == corr.employee_id))
     emp = emp_result.scalar_one_or_none()
-    if emp:
+    # Allowlist: employees may only correct these profile fields via this workflow
+    CORRECTABLE_FIELDS = {"full_name", "job_title", "department", "location", "availability_notes"}
+    if emp and corr.field_name in CORRECTABLE_FIELDS:
         setattr(emp, corr.field_name, corr.proposed_value)
 
     db.add(AuditLog(

@@ -28,7 +28,9 @@ async def create_project(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_project_lead),
 ):
-    project = Project(**project_in.model_dump(), project_lead_id=current_user.id)
+    data = project_in.model_dump()
+    data["project_lead_id"] = data.get("project_lead_id") or str(current_user.id)
+    project = Project(**data)
     db.add(project)
     await db.commit()
     await db.refresh(project)

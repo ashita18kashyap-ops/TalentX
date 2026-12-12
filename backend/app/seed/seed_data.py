@@ -8,7 +8,7 @@ from datetime import date
 
 from sqlalchemy import select
 
-from app.database import AsyncSessionLocal
+from app.database import AsyncSessionLocal, init_db
 from app.models import *
 from app.core.security import hash_password
 
@@ -270,6 +270,7 @@ EMPLOYEE_SKILLS = [
 
 
 async def seed():
+    await init_db()  # create tables on a fresh database before inserting
     async with AsyncSessionLocal() as db:
         # Create departments
         for dept_name in DEPARTMENTS:
@@ -311,7 +312,12 @@ async def seed():
             email = f"{name.lower().replace(' ', '.')}@nimbusretail.com"
             existing_user = await db.execute(select(User).where(User.email == email))
             if existing_user.scalar_one_or_none():
-                continue
+                # Duplicate name in the demo roster (e.g. two Kavya Reddys): disambiguate
+                # by employee code instead of skipping the employee entirely.
+                email = f"{name.lower().replace(' ', '.')}.{code.lower()}@nimbusretail.com"
+                existing_user = await db.execute(select(User).where(User.email == email))
+                if existing_user.scalar_one_or_none():
+                    continue
 
             user = User(
                 email=email,
@@ -350,6 +356,24 @@ async def seed():
                             is_verified=verified,
                         )
                         db.add(es)
+                        await db.flush()  # assign es.id before referencing it from evidence
+                        if verified:
+                            # Responsible-AI rule: every verified skill needs evidence.
+                            # Priya (EMP-011) gets the narrative retail-project evidence
+                            # that makes her the hidden-talent discovery.
+                            PRIYA_EVIDENCE = {
+                                "Time-Series Forecasting": "Built demand forecasting model for retail project (Nimbus Retail, 2023)",
+                                "Retail Domain Knowledge": "Worked on 3 retail analytics projects",
+                                "Financial Analysis": "Quarterly financial reporting for 2 years",
+                                "Microsoft Excel": "Advanced Excel: pivot tables, macros, Power Query",
+                            }
+                            ev_desc = PRIYA_EVIDENCE.get(skill_name) if code == "EMP-011" else None
+                            db.add(SkillEvidence(
+                                employee_skill_id=es.id,
+                                evidence_type=source if source in ("project", "certificate", "upload") else "project",
+                                description=ev_desc or f"Verified {skill_name} experience ({source}) for {name}",
+                                source_document=f"{code}-profile",
+                            ))
 
         await db.commit()
 
@@ -365,9 +389,9 @@ async def seed():
             ts = ts_result.first()
             if ts:
                 es, skill = ts
-                print(f"✅ Priya Sharma (EMP-011): {priya_emp.job_title} in {priya_emp.department}")
-                print(f"✅ Time-Series Forecasting: proficiency={es.proficiency}, verified={es.is_verified}, source={es.source}")
-        print("✅ Seed data loaded: 60 employees, departments, skills, employee_skills")
+                print(f"[OK] Priya Sharma (EMP-011): {priya_emp.job_title} in {priya_emp.department}")
+                print(f"[OK] Time-Series Forecasting: proficiency={es.proficiency}, verified={es.is_verified}, source={es.source}")
+        print("[OK] Seed data loaded: 60 employees, departments, skills, employee_skills")
 
 
 if __name__ == "__main__":

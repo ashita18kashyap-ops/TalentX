@@ -32,7 +32,20 @@ async def create_employee(
     if result.scalar_one_or_none():
         raise HTTPException(status_code=400, detail="Employee code already exists")
 
-    emp = Employee(**emp_in.model_dump())
+    data = emp_in.model_dump()
+    if not data.get("user_id"):
+        from app.core.security import hash_password
+        user = User(
+            email=f"{emp_in.employee_code.lower()}@talentx.local",
+            password_hash=hash_password("password123"),
+            full_name=emp_in.full_name,
+            role="employee",
+        )
+        db.add(user)
+        await db.flush()
+        data["user_id"] = str(user.id)
+
+    emp = Employee(**data)
     db.add(emp)
     await db.commit()
     await db.refresh(emp)
@@ -122,10 +135,12 @@ async def get_employee_profile(
     from app.models.certificate import Certificate
     from app.models.employee_availability import EmployeeAvailability
 
+    from sqlalchemy.orm import selectinload
     skills_result = await db.execute(
         select(EmployeeSkill, Skill)
         .join(Skill, EmployeeSkill.skill_id == Skill.id)
         .where(EmployeeSkill.employee_id == employee_id)
+        .options(selectinload(EmployeeSkill.evidence))  # eager-load: no lazy IO in async context
     )
     skills = []
     for es, s in skills_result.all():

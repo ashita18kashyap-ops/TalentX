@@ -97,10 +97,10 @@ async def _run_matching_for_project(
                         EmployeeSkill.is_verified == True,
                     )
                 )
-                if es_result.scalar_one_or_none():
+                es_row = es_result.scalar_one_or_none()
+                if es_row:
                     verified_skills += 1
                 # Check evidence rows
-                es_row = es_result.scalar_one_or_none()
                 if es_row:
                     ev_result = await db.execute(
                         select(SkillEvidence).where(SkillEvidence.employee_skill_id == es_row.id)
@@ -170,10 +170,6 @@ async def _run_matching_for_project(
             # but they have verified evidence. Simple heuristic: job title doesn't contain
             # any skill keyword, but they have verified skills matching requirements.
             title_lower = (emp.job_title or "").lower()
-            title_has_skill = any(
-                skill.name.lower() in title_lower for skill_name in matching_skills
-                for skill in [None]  # placeholder
-            )
             # Check if any matched skill is NOT reflected in job title
             if not any(s.lower() in title_lower for s in matching_skills):
                 # Has verified evidence for at least one matched skill
@@ -209,7 +205,7 @@ async def _run_matching_for_project(
                     ev_result = await db.execute(
                         select(SkillEvidence).where(SkillEvidence.employee_skill_id == es_row.id)
                     )
-                    evs = ev_result.all()
+                    evs = ev_result.scalars().all()
                     if evs:
                         evidence_parts.append(f"{skill_name}: {evs[0].description[:80]}")
                     elif es_row.is_verified:
@@ -217,7 +213,7 @@ async def _run_matching_for_project(
         evidence_summary = "; ".join(evidence_parts) if evidence_parts else "Self-reported skill"
 
         match = CandidateMatch(
-            id=uuid.uuid4(),
+            id=str(uuid.uuid4()),
             project_id=project.id,
             employee_id=emp.id,
             match_score=round(match_score, 2),

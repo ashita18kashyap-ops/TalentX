@@ -44,6 +44,7 @@ async def create_assignment(
         assignment_reason=assign_in.assignment_reason,
     )
     db.add(assignment)
+    await db.flush()  # assign UUID so audit log references a real entity_id
 
     # Audit log
     db.add(AuditLog(

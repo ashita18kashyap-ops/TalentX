@@ -1,5 +1,5 @@
 """Employee schemas."""
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
@@ -17,7 +17,7 @@ class EmployeeBase(BaseModel):
 
 
 class EmployeeCreate(EmployeeBase):
-    pass
+    user_id: Optional[str] = None  # optional: API auto-creates a linked login user when omitted
 
 
 class EmployeeUpdate(BaseModel):
@@ -34,7 +34,7 @@ class EmployeeUpdate(BaseModel):
 class EmployeeOut(EmployeeBase):
     id: str
     user_id: str
-    created_at: date  # type: ignore[assignment]
+    created_at: datetime
 
     class Config:
         from_attributes = True

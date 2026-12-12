@@ -1,5 +1,5 @@
 """Project schemas."""
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
@@ -32,7 +32,7 @@ class ProjectUpdate(BaseModel):
 
 class ProjectOut(ProjectBase):
     id: str
-    created_at: date  # type: ignore[assignment]
+    created_at: datetime
 
     class Config:
         from_attributes = True

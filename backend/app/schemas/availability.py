@@ -12,7 +12,7 @@ class EmployeeAvailabilityBase(BaseModel):
 
 
 class EmployeeAvailabilityCreate(EmployeeAvailabilityBase):
-    pass
+    employee_id: Optional[str] = None  # required for HR/admin; defaults to own profile for employees
 
 
 class EmployeeAvailabilityUpdate(BaseModel):

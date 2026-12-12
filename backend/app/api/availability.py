@@ -40,13 +40,16 @@ async def set_availability(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_employee),
 ):
-    # Employees can only set their own availability unless HR/admin
+    # Resolve target employee: employees set their own; HR/admin must supply employee_id
     from app.models.user import User
     if current_user.role not in ("admin", "hr"):
         emp_result = await db.execute(select(Employee).where(Employee.user_id == current_user.id))
         emp = emp_result.scalar_one_or_none()
-        if not emp or avail_in.employee_id and str(emp.id) != avail_in.employee_id:
+        if not emp or (avail_in.employee_id and str(emp.id) != avail_in.employee_id):
             raise HTTPException(status_code=403, detail="Can only set your own availability")
+        avail_in.employee_id = str(emp.id)
+    elif not avail_in.employee_id:
+        raise HTTPException(status_code=400, detail="employee_id is required")
 
     avail = EmployeeAvailability(**avail_in.model_dump())
     db.add(avail)

@@ -5,19 +5,22 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import DateTime, String, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
-    """Declarative base with UUID primary key and timestamps."""
+    """Declarative base with UUID-string primary key and timestamps.
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+    IDs are stored as String(36) holding a uuid4 string. This keeps
+    comparisons working identically on PostgreSQL and SQLite (native UUID columns
+    reject the string ids that arrive via JWTs/path params on some dialects).
+    """
+
+    id: Mapped[str] = mapped_column(
+        String(36),
         primary_key=True,
-        default=uuid.uuid4,
-        server_default=func.gen_random_uuid(),
+        default=lambda: str(uuid.uuid4()),
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
