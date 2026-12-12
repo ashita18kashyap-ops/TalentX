@@ -12,6 +12,7 @@ from app.models.user import User
 from app.models.employee_skill import EmployeeSkill
 from app.models.skill import Skill
 from app.models.project import Project
+from app.models.project_requirement import ProjectRequirement
 from app.models.candidate_match import CandidateMatch
 from app.models.skill_gap_analysis import SkillGapAnalysis
 from app.schemas.dashboard import DashboardMetrics, SkillDistributionItem, DepartmentAnalyticsItem
@@ -25,7 +26,7 @@ async def get_metrics(
     current_user: User = Depends(require_employee),
 ):
     total_emp = await db.execute(select(func.count(Employee.id)))
-    total_skills = await db.execute(select(func.count(EmployeeSkill.id.distinct())))
+    total_skills = await db.execute(select(func.count(Skill.id)))  # canonical skills in registry
     verified = await db.execute(select(func.count(EmployeeSkill.id)).where(EmployeeSkill.is_verified == True))
     active_projects = await db.execute(select(func.count(Project.id)).where(Project.status == "open"))
     hidden_talent = await db.execute(select(func.count(CandidateMatch.id)).where(CandidateMatch.is_hidden_talent == True))
@@ -38,10 +39,24 @@ async def get_metrics(
     hidden_val = hidden_talent.scalar() or 0
     gaps_val = open_gaps.scalar() or 0
 
-    # Internal fill rate = projects filled / total projects (illustrative)
-    fill_rate = 0.0
-    if total_emp_val > 0:
-        fill_rate = min(100.0, (active_val / max(total_emp_val, 1)) * 100)
+    # Internal fill rate = % of project requirements coverable by available internal
+    # employees at the required proficiency (measured from live data, 0.0 if no projects).
+    req_result = await db.execute(select(ProjectRequirement))
+    all_reqs = req_result.scalars().all()
+    covered = 0
+    for req in all_reqs:
+        cnt_result = await db.execute(
+            select(func.count(EmployeeSkill.id))
+            .join(Employee, EmployeeSkill.employee_id == Employee.id)
+            .where(
+                EmployeeSkill.skill_id == req.skill_id,
+                EmployeeSkill.proficiency >= req.required_proficiency,
+                Employee.is_available == True,
+            )
+        )
+        if (cnt_result.scalar() or 0) >= req.min_people:
+            covered += 1
+    fill_rate = round((covered / len(all_reqs)) * 100, 1) if all_reqs else 0.0
 
     # Estimated hiring savings (illustrative)
     estimated_savings = gaps_val * 15000.0

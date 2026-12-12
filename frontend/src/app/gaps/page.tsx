@@ -14,9 +14,31 @@ const PROJECTS = [
 ];
 
 export default function GapAnalysisPage() {
+  const [projects, setProjects] = useState<any[]>(PROJECTS);
   const [projectId, setProjectId] = useState<string>("proj-1");
   const [recommendations, setRecommendations] = useState<any>({ train: [], move: [], hire: [] });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    api.get<any[]>("/projects/").then((r) => {
+      if (r.data && r.data.length > 0) {
+        setProjects(r.data.map((p: any) => ({ id: p.id, title: p.title })));
+        setProjectId(r.data[0].id);
+      }
+    }).catch(() => { /* keep demo project list */ });
+  }, []);
+
+  const reanalyze = async () => {
+    setLoading(true);
+    try {
+      const res = await api.post(`/gaps/analyze?project_id=${projectId}`);
+      setRecommendations(res.data);
+    } catch (err: any) {
+      alert(err.response?.data?.detail || "Gap analysis failed. Ensure the backend is running and the selected project has requirements.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     // Demo data for Nimbus Retail Demand Forecasting Dashboard
@@ -95,15 +117,15 @@ export default function GapAnalysisPage() {
             onChange={(e) => setProjectId(e.target.value)}
             className="w-64 py-2.5 rounded-lg border border-black/10 bg-white focus:ring-2 focus:ring-primary outline-none text-sm"
           >
-            {PROJECTS.map((p) => (
+            {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title}
               </option>
             ))}
           </select>
-          <button className="btn-primary">
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Re-analyze
+          <button className="btn-primary" onClick={reanalyze} disabled={loading}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            {loading ? "Analyzing…" : "Re-analyze"}
           </button>
         </div>
       </div>

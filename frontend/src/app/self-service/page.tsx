@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import api from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,15 @@ export default function SelfServicePage() {
   const [correctionField, setCorrectionField] = useState("");
   const [correctionValue, setCorrectionValue] = useState("");
   const [correctionReason, setCorrectionReason] = useState("");
+  const [myEmployeeId, setMyEmployeeId] = useState<string>("");
+
+  useEffect(() => {
+    if (!user) return;
+    api.get<any[]>("/employees/").then((r) => {
+      const mine = (r.data || []).find((e: any) => e.user_id === user.id);
+      if (mine) setMyEmployeeId(mine.id);
+    }).catch(() => { /* demo profile remains when backend is offline */ });
+  }, [user]);
 
   const profile = {
     full_name: user?.full_name || "Demo Employee",
@@ -39,21 +48,75 @@ export default function SelfServicePage() {
     availability: "Available",
   };
 
-  const handleAddSkill = (e: React.FormEvent) => {
+  const resolveSkillId = async (name: string): Promise<string> => {
+    const list = await api.get<any[]>("/skills/");
+    const found = (list.data || []).find(
+      (s: any) => s.name.toLowerCase() === name.trim().toLowerCase()
+    );
+    if (found) return found.id;
+    const created = await api.post("/skills/", { name: name.trim(), category: "General" });
+    return created.data.id;
+  };
+
+  const handleAddSkill = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSkill.trim()) return;
-    alert(`Skill "${newSkill}" added (unverified until evidence is provided). Demo mode.`);
-    setShowAddSkill(false);
-    setNewSkill("");
+    if (!myEmployeeId) {
+      alert("No backend employee profile linked to your account yet (demo profile shown). Start the backend, seed data, and log in as a seeded employee.");
+      return;
+    }
+    try {
+      const skillId = await resolveSkillId(newSkill);
+      await api.post(`/skills/employees/${myEmployeeId}`, {
+        skill_id: skillId,
+        proficiency: parseInt(newProficiency),
+        source: "self",
+        confidence: 0.5,
+        is_verified: false,  // self-reported: needs evidence + HR review
+      });
+      alert(`Skill "${newSkill}" added as UNVERIFIED. Add evidence (certificate/project) so HR can verify it.`);
+      setShowAddSkill(false);
+      setNewSkill("");
+    } catch (err: any) {
+      alert(err.response?.data?.detail || "Adding skill failed. Ensure the backend is running.");
+    }
   };
 
   const requestCorrection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!correctionField || !correctionValue) return;
-    alert(`Correction requested: ${correctionField} → ${correctionValue}. Pending HR review. Demo mode.`);
-    setCorrectionField("");
-    setCorrectionValue("");
-    setCorrectionReason("");
+    if (!myEmployeeId) {
+      alert("No backend employee profile linked to your account yet (demo profile shown). Start the backend, seed data, and log in as a seeded employee.");
+      return;
+    }
+    try {
+      await api.post("/corrections/", {
+        employee_id: myEmployeeId,
+        field_name: correctionField.trim(),
+        current_value: "",
+        proposed_value: correctionValue.trim(),
+        reason: correctionReason.trim() || undefined,
+      });
+      alert(`Correction requested: ${correctionField} → ${correctionValue}. Pending HR review.`);
+      setCorrectionField("");
+      setCorrectionValue("");
+      setCorrectionReason("");
+    } catch (err: any) {
+      alert(err.response?.data?.detail || "Correction request failed. Ensure the backend is running.");
+    }
+  };
+
+  const expressInterest = async () => {
+    if (!myEmployeeId) {
+      alert("No backend employee profile linked to your account yet (demo profile shown).");
+      return;
+    }
+    try {
+      await api.post("/availability/", { employee_id: myEmployeeId, status: "available" });
+      alert("Interest expressed — your availability is now visible to project leads for matching.");
+    } catch (err: any) {
+      alert(err.response?.data?.detail || "Could not express interest. Ensure the backend is running.");
+    }
   };
 
   return (
@@ -289,7 +352,7 @@ export default function SelfServicePage() {
                 <p className="text-xs text-inksoft">Nimbus Retail • 8 weeks</p>
               </div>
               <button
-                onClick={() => alert("Interest expressed (demo).")}
+                onClick={expressInterest}
                 className="text-primary text-sm hover:underline flex items-center gap-1"
               >
                 Express Interest <Clock className="w-3 h-3" />

@@ -13,9 +13,19 @@ const PROJECTS = [
 ];
 
 export default function MatchingPage() {
+  const [projects, setProjects] = useState<any[]>(PROJECTS);
   const [projectId, setProjectId] = useState<string>("proj-1");
   const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    api.get<any[]>("/projects/").then((r) => {
+      if (r.data && r.data.length > 0) {
+        setProjects(r.data.map((p: any) => ({ id: p.id, title: p.title })));
+        setProjectId(r.data[0].id);
+      }
+    }).catch(() => { /* keep demo project list */ });
+  }, []);
 
   useEffect(() => {
     // Demo fallback data — showcases Priya as hidden talent
@@ -80,8 +90,21 @@ export default function MatchingPage() {
     }
   };
 
-  const requestAssignment = (emp: any) => {
-    alert(`Assignment request for ${emp.employee_name} created. Pending HR approval (demo).`);
+  const requestAssignment = async (emp: any) => {
+    if (!emp.employee_id) {
+      alert("Demo data: no backend employee record to assign. Start the backend and re-run matching for live assignments.");
+      return;
+    }
+    try {
+      const res = await api.post("/assignments/", {
+        project_id: projectId,
+        employee_id: emp.employee_id,
+        assignment_reason: `Match ${emp.match_score}% for ${emp.employee_name}${emp.is_hidden_talent ? " (hidden talent)" : ""}`,
+      });
+      alert(`Assignment requested for ${emp.employee_name}. Status: ${res.data.status} — pending HR approval.`);
+    } catch (err: any) {
+      alert(err.response?.data?.detail || "Assignment request failed. Ensure the backend is running and you have Project Lead/HR role.");
+    }
   };
 
   return (
@@ -99,7 +122,7 @@ export default function MatchingPage() {
             onChange={(e) => setProjectId(e.target.value)}
             className="w-64 py-2.5 rounded-lg border border-black/10 bg-white focus:ring-2 focus:ring-primary outline-none text-sm"
           >
-            {PROJECTS.map((p) => (
+            {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title}
               </option>

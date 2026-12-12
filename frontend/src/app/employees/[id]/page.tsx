@@ -22,7 +22,7 @@ export default function EmployeeProfilePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get<any>(`/employees/${params.id}`).then((r) => {
+    api.get<any>(`/employees/${params.id}/profile`).then((r) => {
       setEmployee(r.data);
       setLoading(false);
     }).catch(() => {
@@ -30,12 +30,12 @@ export default function EmployeeProfilePage() {
       const isPriya = params.id === "priya-demo";
       setEmployee({
         id: params.id,
-        employee_code: "EMP-011",
-        full_name: "Priya Sharma",
-        job_title: "Finance Analyst",
-        department: "Finance",
-        hire_date: "2019-07-01",
-        location: "Mumbai",
+        employee_code: isPriya ? "EMP-011" : "DEMO",
+        full_name: isPriya ? "Priya Sharma" : "Demo Employee",
+        job_title: isPriya ? "Finance Analyst" : "Software Engineer",
+        department: isPriya ? "Finance" : "Engineering",
+        hire_date: isPriya ? "2019-07-01" : "2022-01-01",
+        location: isPriya ? "Mumbai" : "Bangalore",
         is_available: true,
         availability_notes: "Available immediately",
         skills: isPriya ? [

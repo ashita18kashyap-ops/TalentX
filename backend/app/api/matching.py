@@ -164,29 +164,57 @@ async def _run_matching_for_project(
         )
 
         # --- Hidden talent indicator ---
+        # Hidden talent = employee holds a VERIFIED skill that a CRITICAL project
+        # requirement needs, but that skill is not reflected in their job title
+        # (stem-aware, so "Data Engineer" reflects "Data Engineering" and
+        # "Frontend Developer" reflects "Frontend Development").
         is_hidden_talent = False
         if matching_skills:
-            # Hidden talent: employee's job title doesn't obviously match required skills
-            # but they have verified evidence. Simple heuristic: job title doesn't contain
-            # any skill keyword, but they have verified skills matching requirements.
-            title_lower = (emp.job_title or "").lower()
-            # Check if any matched skill is NOT reflected in job title
-            if not any(s.lower() in title_lower for s in matching_skills):
-                # Has verified evidence for at least one matched skill
-                for skill_name in matching_skills:
-                    skill_row = await db.execute(select(Skill).where(Skill.name == skill_name))
-                    skill_obj = skill_row.scalar_one_or_none()
-                    if skill_obj:
-                        es_result = await db.execute(
-                            select(EmployeeSkill).where(
-                                EmployeeSkill.employee_id == emp.id,
-                                EmployeeSkill.skill_id == skill_obj.id,
-                                EmployeeSkill.is_verified == True,
-                            )
+            import re as _re
+
+            def _tokens(text: str):
+                return [t for t in _re.findall(r"[a-z]+", (text or "").lower()) if len(t) >= 4]
+
+            def _common_prefix_len(a: str, b: str) -> int:
+                n = 0
+                for ca, cb in zip(a, b):
+                    if ca != cb:
+                        break
+                    n += 1
+                return n
+
+            title_tokens = _tokens(emp.job_title or "")
+
+            def _title_reflects(skill_name: str) -> bool:
+                return any(
+                    _common_prefix_len(st, tt) >= 5
+                    for st in _tokens(skill_name)
+                    for tt in title_tokens
+                )
+
+            # (fallback: treat every requirement as critical when none flagged)
+            critical_skill_names = {
+                skill.name for req, skill in requirements if getattr(req, "is_critical", False)
+            }
+            if not critical_skill_names:
+                critical_skill_names = {skill.name for _, skill in requirements}
+
+            for skill_name in matching_skills:
+                if skill_name not in critical_skill_names or _title_reflects(skill_name):
+                    continue
+                skill_row = await db.execute(select(Skill).where(Skill.name == skill_name))
+                skill_obj = skill_row.scalar_one_or_none()
+                if skill_obj:
+                    es_result = await db.execute(
+                        select(EmployeeSkill).where(
+                            EmployeeSkill.employee_id == emp.id,
+                            EmployeeSkill.skill_id == skill_obj.id,
+                            EmployeeSkill.is_verified == True,
                         )
-                        if es_result.scalar_one_or_none():
-                            is_hidden_talent = True
-                            break
+                    )
+                    if es_result.scalar_one_or_none():
+                        is_hidden_talent = True
+                        break
 
         # Build evidence summary
         evidence_parts: List[str] = []
@@ -254,14 +282,24 @@ async def run_matching(
 
     matches = await _run_matching_for_project(db, project)
 
+    # Resolve employee display fields so /run matches /results shape
+    emp_lookup = {}
+    if matches:
+        emp_ids = {str(m.employee_id) for m in matches}
+        emp_result = await db.execute(select(Employee).where(Employee.id.in_(emp_ids)))
+        emp_lookup = {
+            str(e.id): (e.full_name, e.job_title, e.department)
+            for e in emp_result.scalars().all()
+        }
+
     return [
         CandidateMatchOut(
             id=str(m.id),
             project_id=str(m.project_id),
             employee_id=str(m.employee_id),
-            employee_name="",
-            employee_job_title="",
-            employee_department="",
+            employee_name=emp_lookup.get(str(m.employee_id), ("", "", ""))[0],
+            employee_job_title=emp_lookup.get(str(m.employee_id), ("", "", ""))[1],
+            employee_department=emp_lookup.get(str(m.employee_id), ("", "", ""))[2],
             match_score=m.match_score,
             skill_compat=m.skill_compat,
             evidence_strength=m.evidence_strength,
