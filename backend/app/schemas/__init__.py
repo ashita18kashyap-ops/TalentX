@@ -1,0 +1,1 @@
+"""TalentX Pydantic schemas package."""

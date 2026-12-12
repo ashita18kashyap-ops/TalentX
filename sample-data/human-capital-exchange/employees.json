@@ -1,0 +1,99 @@
+{
+  "demo": true,
+  "company": "Nimbus Retail",
+  "description": "Synthetic fictional employee data for TalentX demo. All employees and projects are fictional.",
+  "total_employees": 60,
+  "departments": ["Engineering", "Data Science", "Finance", "Retail Operations", "Product", "HR", "Marketing", "IT"],
+  "employees": [
+    {
+      "employee_code": "EMP-001",
+      "full_name": "Rahul Sharma",
+      "job_title": "Senior Data Engineer",
+      "department": "Engineering",
+      "location": "Mumbai",
+      "is_available": true,
+      "skills": [
+        {"name": "Python", "proficiency": 5, "verified": true, "evidence": "Built ETL pipelines for 2 years"},
+        {"name": "SQL", "proficiency": 5, "verified": true, "evidence": "Designed database schemas"},
+        {"name": "Amazon Web Services", "proficiency": 4, "verified": true, "evidence": "AWS certified"},
+        {"name": "Data Engineering", "proficiency": 5, "verified": true, "evidence": "Lead data platform engineering"},
+        {"name": "Apache Spark", "proficiency": 4, "verified": false, "evidence": "Self-study"},
+        {"name": "ETL", "proficiency": 4, "verified": true, "evidence": "Built 10+ ETL pipelines"}
+      ]
+    },
+    {
+      "employee_code": "EMP-002",
+      "full_name": "Sneha Patel",
+      "job_title": "Frontend Developer",
+      "department": "Engineering",
+      "location": "Bangalore",
+      "is_available": true,
+      "skills": [
+        {"name": "JavaScript", "proficiency": 5, "verified": true, "evidence": "5 years frontend experience"},
+        {"name": "TypeScript", "proficiency": 4, "verified": true, "evidence": "Production TypeScript apps"},
+        {"name": "React", "proficiency": 5, "verified": true, "evidence": "Built 5 production React apps"},
+        {"name": "Frontend Development", "proficiency": 5, "verified": true, "evidence": "Senior frontend engineer"},
+        {"name": "HTML/CSS", "proficiency": 4, "verified": true, "evidence": "Expert in semantic HTML/CSS"}
+      ]
+    },
+    {
+      "employee_code": "EMP-003",
+      "full_name": "Vikram Singh",
+      "job_title": "Backend Developer",
+      "department": "Engineering",
+      "location": "Hyderabad",
+      "is_available": true,
+      "skills": [
+        {"name": "Python", "proficiency": 4, "verified": true, "evidence": "Backend Python services"},
+        {"name": "Node.js", "proficiency": 4, "verified": true, "evidence": "Node.js APIs"},
+        {"name": "PostgreSQL", "proficiency": 4, "verified": true, "evidence": "Database design"},
+        {"name": "Backend Development", "proficiency": 4, "verified": true, "evidence": "Senior backend engineer"},
+        {"name": "REST APIs", "proficiency": 4, "verified": false, "evidence": "Self-assessed"}
+      ]
+    },
+    {
+      "employee_code": "EMP-011",
+      "full_name": "Priya Sharma",
+      "job_title": "Finance Analyst",
+      "department": "Finance",
+      "location": "Mumbai",
+      "is_available": true,
+      "skills": [
+        {"name": "Microsoft Excel", "proficiency": 5, "verified": true, "evidence": "Advanced Excel: pivot tables, macros, Power Query"},
+        {"name": "Financial Analysis", "proficiency": 5, "verified": true, "evidence": "Quarterly financial reporting for 2 years"},
+        {"name": "Time-Series Forecasting", "proficiency": 5, "verified": true, "evidence": "Built demand forecasting model for retail project (Nimbus Retail, 2023)"},
+        {"name": "Retail Domain Knowledge", "proficiency": 4, "verified": true, "evidence": "Worked on 3 retail analytics projects"},
+        {"name": "Statistics", "proficiency": 4, "verified": false, "evidence": "Self-study"},
+        {"name": "Python", "proficiency": 3, "verified": false, "evidence": "Basic Python for data analysis"},
+        {"name": "SQL", "proficiency": 3, "verified": false, "evidence": "Basic SQL queries"}
+      ],
+      "hidden_talent_note": "Despite Finance Analyst title, Priya has verified Advanced Time-Series Forecasting and Retail Domain Knowledge from a previous retail project. She should be discovered for forecasting projects."
+    },
+    {
+      "employee_code": "EMP-015",
+      "full_name": "Meera Iyer",
+      "job_title": "Store Manager",
+      "department": "Retail Operations",
+      "location": "Bangalore",
+      "is_available": true,
+      "skills": [
+        {"name": "Retail Domain Knowledge", "proficiency": 5, "verified": true, "evidence": "10 years retail operations"},
+        {"name": "Store Operations", "proficiency": 5, "verified": true, "evidence": "Manages 3 store locations"},
+        {"name": "Team Management", "proficiency": 4, "verified": false, "evidence": "Self-assessed"}
+      ]
+    },
+    {
+      "employee_code": "EMP-019",
+      "full_name": "Neha Agarwal",
+      "job_title": "Product Manager",
+      "department": "Product",
+      "location": "Bangalore",
+      "is_available": true,
+      "skills": [
+        {"name": "Product Management", "proficiency": 5, "verified": true, "evidence": "Senior PM at Nimbus Retail"},
+        {"name": "Agile", "proficiency": 4, "verified": false, "evidence": "Self-study"},
+        {"name": "Scrum", "proficiency": 4, "verified": true, "evidence": "Certified Scrum Master"}
+      ]
+    }
+  ]
+}

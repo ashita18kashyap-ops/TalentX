@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-bg text-ink antialiased;
+  font-feature-settings: "ss01";
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-white font-semibold shadow-soft transition hover:bg-primary-700 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-primary/30 bg-white px-6 py-3 text-primary font-semibold transition hover:bg-primary-50 active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-inksoft font-medium transition hover:bg-black/5 active:scale-[0.98];
+  }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-primary/20 bg-white px-4 py-2.5 text-left font-medium text-ink transition hover:border-primary/50 active:scale-[0.99];
+  }
+  .chip-selected {
+    @apply border-transparent bg-primary text-white shadow-soft;
+  }
+  .card {
+    @apply rounded-xl2 bg-white shadow-card p-6;
+  }
+  .pill-badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .sidebar-item {
+    @apply flex items-center gap-3 rounded-lg px-4 py-3 text-inksoft font-medium transition hover:bg-black/5 hover:text-primary;
+  }
+  .sidebar-item-active {
+    @apply bg-primary/10 text-primary;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

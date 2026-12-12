@@ -1,0 +1,30 @@
+# Backend
+.env
+backend/.env
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+backend/uploads/
+backend/start_and_test.py
+backend/start_test_server.py
+backend/test_backend.py
+
+# Frontend
+frontend/node_modules
+frontend/.next
+frontend/out
+frontend/.env.local
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
